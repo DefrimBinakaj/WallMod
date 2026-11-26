@@ -5,6 +5,7 @@ using Avalonia.Themes.Fluent;
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using WallMod.Helpers.History;
 using WallMod.Models;
 using WallMod.ViewModels;
@@ -204,11 +205,8 @@ public class UniversalAppStore : ViewModelBase
     {
         App currApp = (App)Application.Current;
 
-        if (newFluentTheme == null)
-        {
-            newFluentTheme = new FluentTheme();
-            currApp.Styles.Add(newFluentTheme);
-        }
+        // recolour the FluentTheme from App.axaml instead of loading a second full copy of it
+        newFluentTheme ??= currApp.Styles.OfType<FluentTheme>().First();
 
         newFluentTheme.Palettes[ThemeVariant.Light] = new ColorPaletteResources() { Accent = SelectedPrimaryAccentColour };
         newFluentTheme.Palettes[ThemeVariant.Dark] = new ColorPaletteResources() { Accent = SelectedPrimaryAccentColour };

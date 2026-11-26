@@ -71,6 +71,8 @@ public partial class App : Application
 
                 mainWindow.Show();
                 splash.Close();
+                // gallery starts loading after the window is shown
+                Dispatcher.UIThread.Post(((MainWindowViewModel)mainWindow.DataContext!).OpenLastDirectory, DispatcherPriority.Background);
             }, DispatcherPriority.Background);
         }
 

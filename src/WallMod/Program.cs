@@ -27,27 +27,24 @@ namespace WallMod
             if (!isFirst) return;                 // second instance ─> exit
 
             // ---------- IoC container -------------------------------------------------
-            var host = Host.CreateDefaultBuilder(args)
-                           .ConfigureServices(services =>
-                           {
-                               // shared state
-                               services.AddSingleton<UniversalAppStore>();
+            var services = new ServiceCollection();
 
-                               // view-models
-                               services.AddTransient<MainWindowViewModel>();
-                               services.AddTransient<AutoSetViewModel>();
-                               services.AddTransient<HistoryViewModel>();
-                               services.AddTransient<SettingsViewModel>();
+            // shared state
+            services.AddSingleton<UniversalAppStore>();
 
-                               // views / windows
-                               services.AddTransient<MainWindow>();
-                               services.AddTransient<AutoSetView>();
-                               services.AddTransient<HistoryView>();
-                               services.AddTransient<SettingsView>();
-                           })
-                           .Build();
+            // view-models
+            services.AddTransient<MainWindowViewModel>();
+            services.AddTransient<AutoSetViewModel>();
+            services.AddTransient<HistoryViewModel>();
+            services.AddTransient<SettingsViewModel>();
 
-            App.Services = host.Services; // expose globally for App.xaml.cs
+            // views / windows
+            services.AddTransient<MainWindow>();
+            services.AddTransient<AutoSetView>();
+            services.AddTransient<HistoryView>();
+            services.AddTransient<SettingsView>();
+
+            App.Services = services.BuildServiceProvider(); // expose globally for App.xaml.cs
 
             // ---------- start Avalonia -----------------------------------------------
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

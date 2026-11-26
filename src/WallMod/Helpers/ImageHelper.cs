@@ -3,7 +3,6 @@ using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using ColorThiefDotNet;
-using DataJuggler.PixelDatabase;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 using System;

@@ -6,7 +6,12 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-	 <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+	<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+	<!-- precompile to native code on publish so launch doesn't JIT all of Avalonia (only applies when publishing for a RID) -->
+	<PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+	<!-- strip unused parts of the bundled .NET runtime (partial = only libraries that declare themselves trim-safe) -->
+	<PublishTrimmed Condition="'$(RuntimeIdentifier)' != ''">true</PublishTrimmed>
+	<TrimMode>partial</TrimMode>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,7 +26,6 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.0" />
     <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="DataJuggler.PixelDatabase" Version="8.3.6" />
     <PackageReference Include="Egolds.Xaml.Behaviors.Interactions.Animated" Version="11.3.3" />
     <PackageReference Include="Eremex.Avalonia.Controls" Version="1.4.34" />
     <PackageReference Include="ksemenenko.ColorThief" Version="1.1.1.4" />

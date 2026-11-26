@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using WallMod.Helpers;
 using WallMod.State;
 using WallMod.ViewModels;
@@ -30,7 +31,8 @@ public partial class SettingsView : UserControl
         // offline / github down / etc -> dont show the update badge
         try
         {
-            var (fullyUpdated, _, _) = await updateVersionHelper.GetGithubVersionAndInstallLink();
+            // off the UI thread - the first request's proxy lookup / http setup runs synchronously and blocks startup
+            var (fullyUpdated, _, _) = await Task.Run(() => updateVersionHelper.GetGithubVersionAndInstallLink());
             if (fullyUpdated == false)
             {
                 uniVM.UpdateAvailableVisible = true;

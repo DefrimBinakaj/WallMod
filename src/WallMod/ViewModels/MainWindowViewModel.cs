@@ -50,16 +50,6 @@ public partial class MainWindowViewModel : ViewModelBase
         // set default img
         CurrentWallpaperPreview = new Bitmap(AssetLoader.Open(new Uri("avares://Wallmod/Assets/placeholder-icon.png")));
 
-        // settings are already loaded by the store
-        if (uniVM.AutoOpenLastDirectory)
-        {
-            string previousDir = settingsHistoryHelper.GetSettingEntry("LastChosenDirectory");
-            if (Directory.Exists(previousDir))
-            {
-                selectDirec(previousDir);
-            }
-        }
-
         uniVM.WallpaperQueue.CollectionChanged += (s, e) =>
         {
             UpdateQueueCount();
@@ -73,6 +63,19 @@ public partial class MainWindowViewModel : ViewModelBase
         RestoreQueueFromHistory();
     }
 
+    // called by App.axaml.cs once window is shown; decoding doesnt compete with building windows (helps startup time)
+    public void OpenLastDirectory()
+    {
+        // settings are already loaded by the store
+        if (uniVM.AutoOpenLastDirectory)
+        {
+            string previousDir = settingsHistoryHelper.GetSettingEntry("LastChosenDirectory");
+            if (Directory.Exists(previousDir))
+            {
+                selectDirec(previousDir);
+            }
+        }
+    }
 
 
     // UI variables ------------------------------------------------------------------------------
