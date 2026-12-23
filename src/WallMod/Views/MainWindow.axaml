@@ -31,6 +31,7 @@
 		<KeyBinding Command="{Binding addWallpaperToFavouritesCommand}"			Gesture="F"/>
 		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySetBackground}"    Gesture="B"/>
 		<KeyBinding Command="{Binding openImageInExplorerCommand}"				Gesture="O"/>
+		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyRandomImage}"		Gesture="R"/>
 		<!-- views / menus -->
 		<KeyBinding Command="{Binding autoSetNavCommand}"						Gesture="Shift+A"/>
 		<KeyBinding Command="{Binding viewHistoryButton}"						Gesture="Shift+H"/>
@@ -39,23 +40,23 @@
 		<KeyBinding Command="{Binding settingsButton}"							Gesture="Shift+S" />
 		<KeyBinding Command="{Binding filterClicked}"							Gesture="Ctrl+F" />
 		<!-- monitors -->
-		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyToggleMonitorMode}"	Gesture="M"/>
-		<KeyBinding Command="{Binding #MainWindowAxaml.DetectMonitors}"   Gesture="R"/>
+		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyToggleMonitorMode}"	              Gesture="M"/>
+		<KeyBinding Command="{Binding #MainWindowAxaml.DetectMonitors}"                           Gesture="Ctrl+R"/>
 		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySelectMonitor}" CommandParameter="1" Gesture="D1"/>
 		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySelectMonitor}" CommandParameter="2" Gesture="D2"/>
 		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySelectMonitor}" CommandParameter="3" Gesture="D3"/>
 		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySelectMonitor}" CommandParameter="4" Gesture="D4"/>
 		<!-- thumbnailzoom  -->
-		<KeyBinding Command="{Binding HotkeyPlus}"						 Gesture="OemPlus" />
-		<KeyBinding Command="{Binding HotkeyMinus}"						 Gesture="OemMinus" />
+		<KeyBinding Command="{Binding HotkeyPlus}"						        Gesture="OemPlus" />
+		<KeyBinding Command="{Binding HotkeyMinus}"						        Gesture="OemMinus" />
 		<!-- vertical slider shifting -->
-		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySqBraceLeft}"		 Gesture="OemOpenBrackets" />
-		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySqBraceRight}"		 Gesture="OemCloseBrackets" />
+		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySqBraceLeft}"		Gesture="OemOpenBrackets" />
+		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeySqBraceRight}"		Gesture="OemCloseBrackets" />
 		<!-- jumping to top / bottom -->
-		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyG}"				 Gesture="G" />
-		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyShiftG}"			 Gesture="Shift+G" />
+		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyG}"				Gesture="G" />
+		<KeyBinding Command="{Binding #MainWindowAxaml.HotkeyShiftG}"			Gesture="Shift+G" />
 		<!-- Backspace for navigating to parent directory (back) -->
-		<KeyBinding Command="{Binding navigateToParentDirec}"					 Gesture="Back" />
+		<KeyBinding Command="{Binding navigateToParentDirec}"					Gesture="Back" />
 
 	</Window.KeyBindings>
 
@@ -285,6 +286,10 @@
 
 						<Button Grid.Row="2" Command="{Binding uploadClicked}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5, 88, 0, 0" ToolTip.Tip="Temporarily Add Image To Gallery">
 							<Image Source="avares://Wallmod/Assets/addimgicon.png" Width="20" Height="20"/>
+						</Button>
+
+						<Button Grid.Row="2" Command="{Binding #MainWindowAxaml.HotkeyRandomImage}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5, 125, 0, 0" ToolTip.Tip="I'm Feeling Lucky (rng)">
+							<Image Source="avares://Wallmod/Assets/dice-icon.png" Width="18" Height="18"/>
 						</Button>
 
 

@@ -96,8 +96,7 @@ public partial class MainWindowViewModel
     [RelayCommand]
     public void filterClicked()
     {
-        IsFilterOpen = false;
-        IsFilterOpen = true;
+        IsFilterOpen = !IsFilterOpen;
     }
 
     // folders only get filtered by search and show folders

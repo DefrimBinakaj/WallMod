@@ -236,11 +236,29 @@ public partial class MainWindow : Window
     }
 
 
+    // select a random image from filtered img gallery
+    public void SelectRandImg()
+    {
+        if (DataContext is not MainWindowViewModel vm || !ImageViewControl.IsEffectivelyVisible) return;
+
+        var images = vm.DisplayWallpaperList.Where(w => w.IsDirectory == false).ToList();
+        if (images.Count == 0) return;
+
+        ImageViewControl.SelectedItem = images[Random.Shared.Next(images.Count)];
+        ImageViewControl.ScrollIntoView(ImageViewControl.SelectedItem);
+    }
+
+
+
     // HOTKEYS --------------------
 
     // jump hotkeys
     public void HotkeyG() => ImageGalleryScrollView.ScrollToHome();
     public void HotkeyShiftG() => ImageGalleryScrollView.ScrollToEnd();
+
+
+    // im feeling lucky (rng) hotkey
+    public void HotkeyRandomImage() => SelectRandImg();
 
 
     // horizontally shift vertical splitter hotkeys

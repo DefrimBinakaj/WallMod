@@ -358,6 +358,15 @@
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
+												<TextBlock Text="r"/>
+											</Border>
+										</StackPanel>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Select a random image from the current set"/>
+									</Grid>
+
+									<Grid Classes="hkRow" ColumnDefinitions="185,*">
+										<StackPanel Orientation="Horizontal" Spacing="5">
+											<Border Classes="keycap">
 												<TextBlock Text="Backspace"/>
 											</Border>
 										</StackPanel>
@@ -387,37 +396,37 @@
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="B"/>
+												<TextBlock Text="b"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Set the previewed image as background (when a monitor is selected)"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Set image as background"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="Q"/>
+												<TextBlock Text="q"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Add selected image to custom autoset queue"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Add image to custom autoset queue"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="F"/>
+												<TextBlock Text="f"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Toggle favourite for a selected image"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Favourite/unfav a selected image"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="O"/>
+												<TextBlock Text="o"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Open selected image in file explorer"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Open image in file explorer"/>
 									</Grid>
 								</StackPanel>
 							</Border>
@@ -431,25 +440,25 @@
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="Shift + F"/>
+												<TextBlock Text="F"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View filters"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View Favourites"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="Shift + S"/>
+												<TextBlock Text="S"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View settings"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View Settings"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="Shift + A"/>
+												<TextBlock Text="A"/>
 											</Border>
 										</StackPanel>
 										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View Autoset"/>
@@ -458,10 +467,10 @@
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="Shift + H"/>
+												<TextBlock Text="H"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Toggle wallpaper history view"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View History"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
@@ -470,7 +479,7 @@
 												<TextBlock Text="Ctrl + F"/>
 											</Border>
 										</StackPanel>
-										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View your favourites collection"/>
+										<TextBlock Grid.Column="1" Classes="hkDesc" Text="View Filters"/>
 									</Grid>
 
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
@@ -520,7 +529,7 @@
 									<Grid Classes="hkRow" ColumnDefinitions="185,*">
 										<StackPanel Orientation="Horizontal" Spacing="5">
 											<Border Classes="keycap">
-												<TextBlock Text="R"/>
+												<TextBlock Text="Ctrl + R"/>
 											</Border>
 										</StackPanel>
 										<TextBlock Grid.Column="1" Classes="hkDesc" Text="Re-detect monitors"/>
