@@ -128,7 +128,7 @@
 							   PlacementTarget="{Binding #FilterButton}"
 							   Placement="BottomEdgeAlignedRight"
 							   IsLightDismissEnabled="True"
-							   IsOpen="{Binding IsFilterOpen}">
+							   IsOpen="{Binding IsFilterOpen, Mode=TwoWay}">
 
 							<!-- Filter Popup -->
 							<Border Background="rgba(20, 20, 20, 15)" CornerRadius="8" Padding="12">
@@ -289,7 +289,7 @@
 						</Button>
 
 						<Button Grid.Row="2" Command="{Binding #MainWindowAxaml.HotkeyRandomImage}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="5, 125, 0, 0" ToolTip.Tip="I'm Feeling Lucky (rng)">
-							<Image Source="avares://Wallmod/Assets/dice-icon.png" Width="18" Height="18"/>
+							<Image Source="avares://Wallmod/Assets/dice-icon.png" Width="17" Height="17"/>
 						</Button>
 
 
