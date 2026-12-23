@@ -215,6 +215,7 @@ namespace WallMod.Helpers
         [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern uint SendUInt(IntPtr receiver, IntPtr selector);
         [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern double SendDouble(IntPtr receiver, IntPtr selector);
         [DllImport(ObjC, EntryPoint = "objc_msgSend")] private static extern IntPtr SendActivity(IntPtr receiver, IntPtr selector, ulong options, IntPtr reason);
+        [DllImport(ObjC, EntryPoint = "objc_msgSend")]
         [return: MarshalAs(UnmanagedType.I1)]
         private static extern bool SendSetDesktopImage(IntPtr receiver, IntPtr selector, IntPtr url, IntPtr screen, IntPtr options, IntPtr error);
 

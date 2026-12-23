@@ -118,7 +118,6 @@ public partial class AutoSetViewModel : ObservableObject
         TimeRemainingDisplay = "Next in " + FormatRemaining(remaining);
     }
 
-    // adaptive: your intervals range from seconds to months
     private static string FormatRemaining(TimeSpan t)
     {
         if (t.TotalDays >= 1) return $"{(int)t.TotalDays}d {t.Hours}h";

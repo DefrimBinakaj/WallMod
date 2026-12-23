@@ -176,7 +176,7 @@ public partial class AutoSetView : UserControl
                 var translation = container.TranslatePoint(new Point(0, 0), canvas);
                 xPosition = translation?.X ?? 0;
 
-                // adjust for the margin (3 pixels on each side based on your XAML)
+                // adjust for the margin
                 xPosition -= 3;
             }
         }

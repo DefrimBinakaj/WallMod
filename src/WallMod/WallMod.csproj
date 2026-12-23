@@ -12,6 +12,7 @@
 	<!-- strip unused parts of the bundled .NET runtime (partial = only libraries that declare themselves trim-safe) -->
 	<PublishTrimmed Condition="'$(RuntimeIdentifier)' != ''">true</PublishTrimmed>
 	<TrimMode>partial</TrimMode>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
   <ItemGroup>
