@@ -15,9 +15,9 @@ public partial class MainWindowViewModel
 {
 
     // styles for all monitors / one monitor (Custom Area = drag rect)
-    private static readonly string[] AllMonitorStyles = { "Fill", "Fit", "Stretch", "Tile", "Center", "Span" };
+    private static readonly string[] AllMonitorStyles = { "Custom Span", "Fill", "Fit", "Stretch", "Tile", "Center", "Span" };
     private static readonly string[] OneMonitorStyles = { "Custom Area", "Fill", "Fit", "Stretch", "Tile", "Center" };
-    private string lastAllMonitorsStyle = "Fill";
+    private string lastAllMonitorsStyle = "Custom Span";
 
     private string[] wallpaperStyleList = OneMonitorStyles;
     public string[] WallpaperStyleList { get => wallpaperStyleList; set => SetProperty(ref wallpaperStyleList, value); }
@@ -142,9 +142,9 @@ public partial class MainWindowViewModel
 
     // image setting to background ============================================================
 
-    // crop drawn with the DragRect, in image pixels (null = none)
-    private (int X, int Y, int W, int H, string MonitorId)? pendingCrop;
-    public void SetPendingCrop(int x, int y, int w, int h, string monitorId) => pendingCrop = (x, y, w, h, monitorId);
+    // crop drawn with the DragRect, in image pixels (null = none) ; no MonitorId = spans all monitors
+    private (int X, int Y, int W, int H, string? MonitorId)? pendingCrop;
+    public void SetPendingCrop(int x, int y, int w, int h, string? monitorId) => pendingCrop = (x, y, w, h, monitorId);
     public void ClearPendingCrop() => pendingCrop = null;
 
     // no monitor selected = every monitor
@@ -165,7 +165,7 @@ public partial class MainWindowViewModel
         }
     }
 
-    // set background of a single monitor with specific area selected
+    // set background with specific area selected
     public void SetWallpaperWithCrop()
     {
         if (LastSelectedWallpaper == null || pendingCrop == null) return;
@@ -173,8 +173,10 @@ public partial class MainWindowViewModel
 
         try
         {
-            // the crop already matches the monitor's shape
-            SetWallpaperHelper.SetWallpaperCropped(LastSelectedWallpaper.FilePath, "Fill", crop.MonitorId, crop.X, crop.Y, crop.W, crop.H);
+            // one monitor: the crop already matches its shape ; all monitors: each one gets its own piece of the crop
+            string style = crop.MonitorId == null ? "Span" : "Fill";
+            foreach (var mon in MonitorList.Where(m => crop.MonitorId == null || m.MonitorIdPath == crop.MonitorId).ToArray())
+                SetWallpaperHelper.SetWallpaperCropped(LastSelectedWallpaper.FilePath, style, mon.MonitorIdPath, crop.X, crop.Y, crop.W, crop.H);
 
             if (uniVM.AllowSaveHistory) wallpaperHistoryHelper.AddToHistory(LastSelectedWallpaper.FilePath);
         }

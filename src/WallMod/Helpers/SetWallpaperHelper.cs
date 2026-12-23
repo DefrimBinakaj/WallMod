@@ -81,8 +81,9 @@ namespace WallMod.Helpers
             int left = monitors.Min(m => m.Bounds.X), top = monitors.Min(m => m.Bounds.Y);
             var desktop = new PixelRect(left, top, monitors.Max(m => m.Bounds.Right) - left, monitors.Max(m => m.Bounds.Bottom) - top);
 
-            // Span = this monitor's piece of the image filling the whole desktop, cut out at full resolution and then just filled
-            using var slice = style == "Span" ? SpanSlice(src, mon.Bounds, desktop) : null;
+            // span = this monitors piece of the image filling the whole desktop, cut out at full resolution and then just filled
+            var spanDesktop = monitors.Select(m => m.SpanBounds).Aggregate((a, b) => a.Union(b));
+            using var slice = style == "Span" ? SpanSlice(src, mon.SpanBounds, spanDesktop) : null;
             if (slice != null) { file = null; style = "Fill"; }
             var img = slice ?? src;
 

@@ -487,16 +487,36 @@
 
 								<!-- draggable rect -->
 								<Canvas x:Name="OverlayCanvas" Panel.ZIndex="999">
-									<Rectangle x:Name="DragRect"
-											   StrokeThickness="4"
-											   Opacity="0.8"
-											   IsVisible="False"
-											   Width="100"
-											   Height="100"
-											   PointerPressed="DragRect_PointerPressed"
-											   PointerMoved="DragRect_PointerMoved"
-											   PointerReleased="DragRect_PointerReleased">
-										<Rectangle.Fill>
+									<Canvas.Styles>
+										<Style Selector="Border.rectHandle">
+											<Setter Property="Width" Value="30"/>
+											<Setter Property="Height" Value="30"/>
+											<Setter Property="Background" Value="Transparent"/>
+											<Setter Property="Opacity" Value="0.8"/>
+										</Style>
+										<Style Selector="Border.rectHandle:pointerover">
+											<Setter Property="Opacity" Value="1"/>
+										</Style>
+										<Style Selector="Border.rectHandle > Path">
+											<Setter Property="Stroke" Value="White"/>
+											<Setter Property="StrokeThickness" Value="2"/>
+											<Setter Property="StrokeLineCap" Value="Round"/>
+											<Setter Property="StrokeJoin" Value="Round"/>
+											<Setter Property="Effect" Value="drop-shadow(0 0 3 Black)"/>
+										</Style>
+									</Canvas.Styles>
+									<!-- a Path, so it can take the shape of one monitor or all of them (Data is set in ShowDraggableRectangle) -->
+									<Path x:Name="DragRect"
+										  Stretch="Fill"
+										  StrokeThickness="4"
+										  Opacity="0.8"
+										  IsVisible="False"
+										  Width="100"
+										  Height="100"
+										  PointerPressed="DragRect_PointerPressed"
+										  PointerMoved="DragRect_PointerMoved"
+										  PointerReleased="DragRect_PointerReleased">
+										<Path.Fill>
 											<LinearGradientBrush StartPoint="0,0" EndPoint="200,250">
 												<GradientStop Offset="0" Color="rgba(255, 0, 227, 0.27)"/>
 												<GradientStop Offset="0.33" Color="rgba(150, 0, 255, 0.27)"/>
@@ -504,21 +524,22 @@
 												<GradientStop Offset="0.88" Color="rgba(0, 180, 255, 0.27)"/>
 												<GradientStop Offset="0.99" Color="rgba(0, 255, 245, 0.27)"/>
 											</LinearGradientBrush>
-										</Rectangle.Fill>
-										<Rectangle.Stroke>
+										</Path.Fill>
+										<Path.Stroke>
 											<LinearGradientBrush StartPoint="0,0" EndPoint="200,200">
 												<GradientStop Offset="0.6" Color="White"/>
 												<GradientStop Offset="1" Color="Black"/>
 											</LinearGradientBrush>
-										</Rectangle.Stroke>
-									</Rectangle>
-									<!-- resize handle indicator: purely visual, sticks to DragRect's bottom-right -->
-									<Path x:Name="DragRectHandle"
-										  Data="M 0,14 L 14,14 L 14,0 Z"
-										  Fill="White"
-										  Opacity="0.8"
-										  IsHitTestVisible="False"
-										  IsVisible="False"/>
+										</Path.Stroke>
+									</Path>
+									<!-- resize handle: sticks to DragRect's bottom-right (can be outside its shape if monitors aren't lined up) -->
+									<Border x:Name="DragRectHandle"
+											Classes="rectHandle"
+											Cursor="BottomRightCorner"
+											PointerPressed="DragRect_PointerPressed"
+											IsVisible="False">
+										<Path Data="M 9,9 L 21,21 M 9,14.5 L 9,9 L 14.5,9 M 21,15.5 L 21,21 L 15.5,21"/>
+									</Border>
 								</Canvas>
 							</Grid>
 

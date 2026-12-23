@@ -2,9 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -26,15 +28,13 @@ public partial class MainWindow : Window
 
     private readonly UniversalAppStore uniVM = App.Services!.GetRequiredService<UniversalAppStore>();
 
-    private enum RectOperation { None, Dragging, Resizing }
-    private bool _isPointerDown;
-    private RectOperation _operation = RectOperation.None;
-
+    private bool _isResizing;
     private Avalonia.Point _dragStart;
     private double _rectStartX, _rectStartY;
     private double _rectStartWidth, _rectStartHeight;
-    private double _aspectRatio = 1.0;
-    private const double CornerHitSize = 16;
+
+    private const double HandleSize = 30; // same as Border.rectHandle in axaml
+    private readonly List<Border> monitorHandles = new List<Border>(); // up/down arrow of each monitor (All only), Tag = its MonitorInfo
 
     private Wallpaper lastTapImage = new();
 
@@ -56,7 +56,10 @@ public partial class MainWindow : Window
         PreviewImage.PropertyChanged += (_, e) =>
         {
             if (e.Property == BoundsProperty && PreviewImage.Bounds.Width > 0)
+            {
                 vm.PreviewPixelWidth = (int)Math.Ceiling(PreviewImage.Bounds.Width * RenderScaling);
+                ShowAllMonitorsRectangle(); // refit it to the new preview size
+            }
         };
 
         DetectMonitors();
@@ -217,6 +220,7 @@ public partial class MainWindow : Window
         lastTapImage = wallpaper;
 
         if (DataContext is MainWindowViewModel vm) await vm.ImageTapped(wallpaper);
+        UpdatePendingCropInVm();
     }
 
     // jump to top / bottom (buttons)
@@ -309,148 +313,162 @@ public partial class MainWindow : Window
 
 
     // draggable rect section ------------------------------------
-
-    public void ShowDraggableRectangle(MonitorInfo monitor)
+    private static GeometryGroup BuildMonitorShape(IEnumerable<MonitorInfo> monitors)
     {
-        double realW = monitor.Bounds.Width, realH = monitor.Bounds.Height;
-        if (realW <= 0 || realH <= 0) return;
+        var shape = new GeometryGroup { FillRule = FillRule.NonZero };
+        foreach (var mon in monitors) shape.Children.Add(new RectangleGeometry(mon.SpanBounds.ToRect(1)));
+        return shape;
+    }
 
-        double previewW = PreviewImage.Bounds.Width, previewH = PreviewImage.Bounds.Height;
-        if (previewW <= 0 || previewH <= 0) return;
+    // takes the shape of the given monitors, as big as fits in the preview
+    public void ShowDraggableRectangle(params MonitorInfo[] monitors)
+    {
+        var preview = PreviewImage.Bounds;
+        if (monitors.Length == 0 || preview.Width <= 0 || preview.Height <= 0) return;
 
-        double monitorRatio = realW / realH;
-        double finalWidth = previewW, finalHeight = previewH;
+        var shape = BuildMonitorShape(monitors);
+        double scale = Math.Min(preview.Width / shape.Bounds.Width, preview.Height / shape.Bounds.Height);
 
-        if (monitorRatio > previewW / previewH)
-        {
-            finalHeight = previewW / monitorRatio;
-        }
-        else
-        {
-            finalWidth = previewH * monitorRatio;
-        }
+        DragRect.Data = shape;
+        DragRect.Width = shape.Bounds.Width * scale;
+        DragRect.Height = shape.Bounds.Height * scale;
+        Canvas.SetLeft(DragRect, (preview.Width - DragRect.Width) / 2);
+        Canvas.SetTop(DragRect, (preview.Height - DragRect.Height) / 2);
 
-        DragRect.Width = finalWidth;
-        DragRect.Height = finalHeight;
-        _aspectRatio = finalWidth / finalHeight;
+        OverlayCanvas.Children.RemoveAll(monitorHandles);
+        monitorHandles.Clear();
+        if (monitors.Length > 1)
+            foreach (var mon in monitors) AddMonitorHandle(mon);
 
-        Canvas.SetLeft(DragRect, (previewW - finalWidth) / 2);
-        Canvas.SetTop(DragRect, (previewH - finalHeight) / 2);
-
-        DragRect.IsVisible = true;
+        DragRect.IsVisible = DragRectHandle.IsVisible = true;
         UpdateDragRectHandle();
         UpdatePendingCropInVm();
+    }
+
+    // All Monitors + Custom Span: one rect in the shape of every monitor
+    private void ShowAllMonitorsRectangle()
+    {
+        if (DataContext is MainWindowViewModel { AllMonitorsMode: true, SelectedWallpaperStyle: "Custom Span" } vm)
+            ShowDraggableRectangle(vm.MonitorList.ToArray());
     }
 
     public void ResetRectangle()
     {
-        DragRect.IsVisible = false;
-        DragRect.Width = DragRect.Height = 0;
-        UpdateDragRectHandle();
-        Canvas.SetLeft(DragRect, 0);
-        Canvas.SetTop(DragRect, 0);
-        _aspectRatio = 1.0;
+        OverlayCanvas.Children.RemoveAll(monitorHandles);
+        DragRect.IsVisible = DragRectHandle.IsVisible = false;
         (DataContext as MainWindowViewModel)?.ClearPendingCrop();
     }
 
-    // keeps the visual corner triangle glued to DragRect's bottom-right
-    private void UpdateDragRectHandle()
+    // up/down arrow on a monitor's top-left
+    private void AddMonitorHandle(MonitorInfo mon)
     {
-        if (!DragRect.IsVisible)
+        var handle = new Border
         {
-            DragRectHandle.IsVisible = false;
-            return;
-        }
+            Classes = { "rectHandle" },
+            Tag = mon,
+            Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
+            Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 15,7 L 15,23 M 11,11 L 15,7 L 19,11 M 11,19 L 15,23 L 19,19") },
+        };
+        handle.PointerPressed += (_, e) => e.Pointer.Capture(handle);
+        handle.PointerMoved += (_, e) => { if (e.Pointer.Captured == handle) MoveMonitor(mon, e.GetPosition(OverlayCanvas).Y); };
+        handle.PointerReleased += (_, _) => UpdatePendingCropInVm();
 
-        const double handleSize = 14;
-        Canvas.SetLeft(DragRectHandle, Canvas.GetLeft(DragRect) + DragRect.Width - handleSize);
-        Canvas.SetTop(DragRectHandle, Canvas.GetTop(DragRect) + DragRect.Height - handleSize);
-        DragRectHandle.IsVisible = true;
+        monitorHandles.Add(handle);
+        OverlayCanvas.Children.Add(handle);
     }
 
-    // decide drag vs resize
+    // keeps the handles glued to DragRect
+    private void UpdateDragRectHandle()
+    {
+        var shape = (GeometryGroup)DragRect.Data!;
+        double left = Canvas.GetLeft(DragRect), top = Canvas.GetTop(DragRect);
+        double scale = DragRect.Width / shape.Bounds.Width; // preview px per monitor px
+
+        // resize handle: bottom-right of the right-most monitor
+        var corner = shape.Children.Select(m => m.Bounds).OrderBy(b => b.Right).ThenBy(b => b.Bottom).Last();
+        Canvas.SetLeft(DragRectHandle, left + DragRect.Width - HandleSize);
+        Canvas.SetTop(DragRectHandle, top + (corner.Bottom - shape.Bounds.Y) * scale - HandleSize);
+
+        foreach (var handle in monitorHandles)
+        {
+            var mon = ((MonitorInfo)handle.Tag!).SpanBounds;
+            Canvas.SetLeft(handle, left + (mon.X - shape.Bounds.X) * scale);
+            Canvas.SetTop(handle, top + (mon.Y - shape.Bounds.Y) * scale);
+        }
+    }
+
+    // moves one monitor up/down (y = pointer in the preview) ; the others stay where they are
+    private void MoveMonitor(MonitorInfo mon, double y)
+    {
+        double scale = DragRect.Width / DragRect.Data!.Bounds.Width;
+        double originY = Canvas.GetTop(DragRect) - DragRect.Data.Bounds.Y * scale; // where monitor y = 0 is in the preview
+
+        // handle follows the pointer, monitor stays inside the image
+        double top = Math.Max(0, Math.Min(y - HandleSize / 2, OverlayCanvas.Bounds.Height - mon.Bounds.Height * scale));
+        mon.SpanOffsetY = (int)Math.Round((top - originY) / scale) - mon.Bounds.Y;
+
+        DragRect.Data = BuildMonitorShape(uniVM.MonitorList);
+        DragRect.Height = DragRect.Data.Bounds.Height * scale;
+        Canvas.SetTop(DragRect, originY + DragRect.Data.Bounds.Y * scale);
+        UpdateDragRectHandle();
+    }
+
+    // resize handle = resize, anywhere else = drag
     private void DragRect_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        _isPointerDown = true;
         e.Pointer.Capture(DragRect);
+        _isResizing = sender == DragRectHandle;
 
-        // touching the rect = positioning it by hand
-        if (DataContext is MainWindowViewModel vm) vm.SelectedWallpaperStyle = "Custom Area";
-
-        var pos = e.GetPosition(OverlayCanvas);
-
-        // save current rect coords
-        _dragStart = pos;
+        _dragStart = e.GetPosition(OverlayCanvas);
         _rectStartX = Canvas.GetLeft(DragRect);
         _rectStartY = Canvas.GetTop(DragRect);
         _rectStartWidth = DragRect.Width;
         _rectStartHeight = DragRect.Height;
-
-        double rectRight = _rectStartX + _rectStartWidth;
-        double rectBottom = _rectStartY + _rectStartHeight;
-
-        // bottom-right corner = resize, anywhere else = drag
-        bool nearCorner = Math.Abs(pos.X - rectRight) < CornerHitSize && Math.Abs(pos.Y - rectBottom) < CornerHitSize;
-        _operation = nearCorner ? RectOperation.Resizing : RectOperation.Dragging;
     }
 
     private void DragRect_PointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_isPointerDown || e.Pointer.Captured != DragRect) return;
-        var pos = e.GetPosition(OverlayCanvas);
-        double dx = pos.X - _dragStart.X, dy = pos.Y - _dragStart.Y;
-        if (_operation == RectOperation.Dragging) DoDragging(dx, dy);
-        if (_operation == RectOperation.Resizing) DoResizing(dx, dy);
+        if (e.Pointer.Captured != DragRect) return;
+        var moved = e.GetPosition(OverlayCanvas) - _dragStart;
+        if (_isResizing) DoResizing(moved.X);
+        else DoDragging(moved.X, moved.Y);
     }
 
-    private void DragRect_PointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.Pointer.Captured == DragRect) e.Pointer.Capture(null);
-        _isPointerDown = false;
-        _operation = RectOperation.None;
-        UpdatePendingCropInVm();
-    }
+    private void DragRect_PointerReleased(object? sender, PointerReleasedEventArgs e) => UpdatePendingCropInVm();
 
     private void DoDragging(double dx, double dy)
     {
-        double maxX = OverlayCanvas.Bounds.Width - DragRect.Width;
-        double maxY = OverlayCanvas.Bounds.Height - DragRect.Height;
+        // Max(0): rounding can make the rect a hair bigger than the canvas, and Clamp throws if max < min
+        double maxX = Math.Max(0, OverlayCanvas.Bounds.Width - DragRect.Width);
+        double maxY = Math.Max(0, OverlayCanvas.Bounds.Height - DragRect.Height);
 
-        double newX = Math.Clamp(_rectStartX + dx, 0, maxX);
-        double newY = Math.Clamp(_rectStartY + dy, 0, maxY);
-
-        Canvas.SetLeft(DragRect, newX);
-        Canvas.SetTop(DragRect, newY);
+        Canvas.SetLeft(DragRect, Math.Clamp(_rectStartX + dx, 0, maxX));
+        Canvas.SetTop(DragRect, Math.Clamp(_rectStartY + dy, 0, maxY));
         UpdateDragRectHandle();
     }
 
-
-    private void DoResizing(double dx, double dy)
+    // keeps the shape, and stays inside the image
+    private void DoResizing(double dx)
     {
-        double maxW = OverlayCanvas.Bounds.Width - _rectStartX;
-        double maxH = OverlayCanvas.Bounds.Height - _rectStartY;
+        double ratio = _rectStartWidth / _rectStartHeight;
+        double maxW = Math.Min(OverlayCanvas.Bounds.Width - _rectStartX, (OverlayCanvas.Bounds.Height - _rectStartY) * ratio);
 
-        // requested width from the drag, then the aspect-locked height
-        double w = Math.Clamp(_rectStartWidth + dx, 10, maxW);
-        double h = w / _aspectRatio;
-
-        // if that height overflows, height is the binding constraint instead
-        if (h > maxH) { h = maxH; w = h * _aspectRatio; }
-
-        DragRect.Width = w;
-        DragRect.Height = h;
+        DragRect.Width = Math.Min(Math.Max(_rectStartWidth + dx, 10), maxW);
+        DragRect.Height = DragRect.Width / ratio;
         UpdateDragRectHandle();
     }
 
-
-    // one monitor: only Custom Area uses the drag rect ; every other style is drawn into the image when set
+    // only the Custom styles use the drag rect ; every other style is drawn into the image when set
     private void OnWallpaperStyleChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is not ComboBox { SelectedItem: string style } || DataContext is not MainWindowViewModel { AllMonitorsMode: false, LastSelMonitor: MonitorInfo monitor }) return;
+        if (sender is not ComboBox { SelectedItem: string style } || DataContext is not MainWindowViewModel vm) return;
 
-        if (style != "Custom Area") ResetRectangle();
-        else if (!DragRect.IsVisible) ShowDraggableRectangle(monitor);
+        if (style is not ("Custom Area" or "Custom Span")) ResetRectangle();
+        else if (vm.AllMonitorsMode) ShowDraggableRectangle(vm.MonitorList.ToArray());
+        else if (vm.LastSelMonitor != null) ShowDraggableRectangle(vm.LastSelMonitor);
     }
+
+
 
 
 
@@ -472,7 +490,13 @@ public partial class MainWindow : Window
 
     private void UnselectAllPreviewMonitors()
     {
-        (DataContext as MainWindowViewModel)?.UnselectAllMonitors();
+        if (DataContext is not MainWindowViewModel vm) return;
+
+        if (!vm.AllMonitorsMode) { vm.UnselectAllMonitors(); return; }
+
+        // All Monitors: nothing to unselect, so keep them all highlighted
+        vm.AllMonitorsSelected();
+        ShowAllMonitorsRectangle();
     }
 
     private void OnSelectOneMonitorToggleChecked(object? sender, RoutedEventArgs e)
@@ -492,6 +516,7 @@ public partial class MainWindow : Window
         ResetRectangle();
         vm.AllMonitorsMode = true;
         vm.AllMonitorsSelected();
+        ShowAllMonitorsRectangle();
     }
 
     // redetect/refresh monitors
@@ -524,7 +549,7 @@ public partial class MainWindow : Window
 
         uniVM.SetBackgroundButtonEnabled = false; // disable button to ensure no spamming
 
-        if (vm.AllMonitorsMode || !DragRect.IsVisible) // all monitors, or one monitor with a drawn style (Fit/Tile/...)
+        if (!DragRect.IsVisible) // all monitors, or one monitor with a drawn style (Fit/Tile/...)
         {
             vm.SetWallpaperWithoutCrop();
         }
@@ -546,7 +571,7 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm) return;
 
         if (!DragRect.IsVisible ||
-            vm.LastSelMonitor is not { MonitorIdPath: string monId } ||
+            (!vm.AllMonitorsMode && vm.LastSelMonitor == null) ||
             vm.LastSelectedWallpaper is not { ImageWidth: int imgW, ImageHeight: int imgH } ||
             imgW <= 0 || imgH <= 0 ||
             PreviewImage.Bounds.Width <= 0 || PreviewImage.Bounds.Height <= 0)
@@ -563,7 +588,7 @@ public partial class MainWindow : Window
             (int)(Canvas.GetTop(DragRect) * sy),
             (int)(DragRect.Width * sx),
             (int)(DragRect.Height * sy),
-            monId);
+            vm.AllMonitorsMode ? null : vm.LastSelMonitor.MonitorIdPath); // null = spans all monitors
     }
 
 

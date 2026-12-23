@@ -330,16 +330,16 @@ public partial class AutoSetViewModel : ObservableObject
                 // a failed set (file deleted, display unplugged, ...) gets logged and the queue moves on, instead of crashing the app
                 try
                 {
-                    // cropped item -> apply only to the monitor the crop was drawn for, if it's still connected
+                    // cropped item -> apply only to the monitor the crop was drawn for, if it's still connected (no monitor = span all)
                     bool setCropped = false;
                     if (wp.CropX is int cx && wp.CropY is int cy &&
                         wp.CropWidth is int cw && wp.CropHeight is int ch &&
-                        cw > 0 && ch > 0 && wp.CropMonitorId is string cropMonId)
+                        cw > 0 && ch > 0)
                     {
-                        var targetMon = uniVM.MonitorList.FirstOrDefault(m => m.MonitorIdPath == cropMonId);
-                        if (targetMon != null)
+                        string style = wp.CropMonitorId == null ? "Span" : "Fill";
+                        foreach (var mon in uniVM.MonitorList.Where(m => wp.CropMonitorId == null || m.MonitorIdPath == wp.CropMonitorId))
                         {
-                            SetWallpaperHelper.SetWallpaperCropped(wp.FilePath, "Fill", targetMon.MonitorIdPath, cx, cy, cw, ch);
+                            SetWallpaperHelper.SetWallpaperCropped(wp.FilePath, style, mon.MonitorIdPath, cx, cy, cw, ch);
                             setCropped = true;
                         }
                     }
