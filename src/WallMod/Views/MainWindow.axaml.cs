@@ -357,7 +357,7 @@ public partial class MainWindow : Window
             Classes = { "rectHandle" },
             Tag = mon,
             Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
-            Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 15,7 L 15,23 M 11,11 L 15,7 L 19,11 M 11,19 L 15,23 L 19,19") },
+            Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 15,7 L 20.5,13.5 L 16.5,13.5 L 16.5,20.5 L 20.5,20.5 L 15,27 L 9.5,20.5 L 13.5,20.5 L 13.5,13.5 L 9.5,13.5 Z") },
         };
         handle.PointerPressed += (_, e) => e.Pointer.Capture(handle);
         handle.PointerMoved += (_, e) => { if (e.Pointer.Captured == handle) MoveMonitor(mon, e.GetPosition(OverlayCanvas).Y); };
@@ -385,6 +385,13 @@ public partial class MainWindow : Window
             Canvas.SetLeft(handle, left + (mon.X - shape.Bounds.X) * scale);
             Canvas.SetTop(handle, top + (mon.Y - shape.Bounds.Y) * scale);
         }
+
+        // frame just inside each monitor, and darken everything else
+        var offset = new Vector(left - shape.Bounds.X * scale, top - shape.Bounds.Y * scale);
+        var frames = new GeometryGroup { FillRule = FillRule.NonZero };
+        foreach (var m in shape.Children) frames.Children.Add(new RectangleGeometry((m.Bounds * scale).Translate(offset).Deflate(2)));
+        DragRectFrame.Data = frames;
+        DragRectDim.Data = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Avalonia.Rect(PreviewImage.Bounds.Size)), frames);
     }
 
     // moves one monitor up/down (y = pointer in the preview) ; the others stay where they are

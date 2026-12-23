@@ -487,58 +487,62 @@
 
 								<!-- draggable rect -->
 								<Canvas x:Name="OverlayCanvas" Panel.ZIndex="999">
+									<Canvas.Resources>
+										<LinearGradientBrush x:Key="RectGradient" StartPoint="0%,0%" EndPoint="50%,50%" SpreadMethod="Reflect">
+											<GradientStop Offset="0" Color="#FF6E82"/>
+											<GradientStop Offset="0.17" Color="#FF46E1"/>
+											<GradientStop Offset="0.33" Color="#AA64FF"/>
+											<GradientStop Offset="0.5" Color="#558CFF"/>
+											<GradientStop Offset="0.67" Color="#32C3FF"/>
+											<GradientStop Offset="0.83" Color="#46F5EB"/>
+											<GradientStop Offset="1" Color="#6EFFAA"/>
+										</LinearGradientBrush>
+									</Canvas.Resources>
 									<Canvas.Styles>
 										<Style Selector="Border.rectHandle">
 											<Setter Property="Width" Value="30"/>
 											<Setter Property="Height" Value="30"/>
 											<Setter Property="Background" Value="Transparent"/>
-											<Setter Property="Opacity" Value="0.8"/>
-										</Style>
-										<Style Selector="Border.rectHandle:pointerover">
-											<Setter Property="Opacity" Value="1"/>
 										</Style>
 										<Style Selector="Border.rectHandle > Path">
-											<Setter Property="Stroke" Value="White"/>
-											<Setter Property="StrokeThickness" Value="2"/>
-											<Setter Property="StrokeLineCap" Value="Round"/>
-											<Setter Property="StrokeJoin" Value="Round"/>
+											<Setter Property="Fill" Value="White"/>
+											<Setter Property="Stroke" Value="{StaticResource RectGradient}"/>
+											<Setter Property="StrokeThickness" Value="1.4"/>
 											<Setter Property="Effect" Value="drop-shadow(0 0 3 Black)"/>
 										</Style>
+										<Style Selector="Border.rectHandle:pointerover > Path">
+											<Setter Property="StrokeThickness" Value="1.8"/>
+										</Style>
 									</Canvas.Styles>
-									<!-- a Path, so it can take the shape of one monitor or all of them (Data is set in ShowDraggableRectangle) -->
+									<!-- darkens everything outside the monitors (Data is set in UpdateDragRectHandle) -->
+									<Path x:Name="DragRectDim"
+										  Fill="#40000000"
+										  IsHitTestVisible="False"
+										  IsVisible="{Binding #DragRect.IsVisible}"/>
+									<!-- the visible frame of each monitor (Data is set in UpdateDragRectHandle) -->
+									<Path x:Name="DragRectFrame"
+										  Stroke="{StaticResource RectGradient}"
+										  StrokeThickness="2.5"
+										  Effect="drop-shadow(0 0 4 #80000000)"
+										  IsHitTestVisible="False"
+										  IsVisible="{Binding #DragRect.IsVisible}"/>
+									<!-- invisible: the real crop area, and what you drag (Data is set in ShowDraggableRectangle) -->
 									<Path x:Name="DragRect"
 										  Stretch="Fill"
-										  StrokeThickness="4"
-										  Opacity="0.8"
+										  Fill="Transparent"
 										  IsVisible="False"
 										  Width="100"
 										  Height="100"
 										  PointerPressed="DragRect_PointerPressed"
 										  PointerMoved="DragRect_PointerMoved"
-										  PointerReleased="DragRect_PointerReleased">
-										<Path.Fill>
-											<LinearGradientBrush StartPoint="0,0" EndPoint="200,250">
-												<GradientStop Offset="0" Color="rgba(255, 0, 227, 0.27)"/>
-												<GradientStop Offset="0.33" Color="rgba(150, 0, 255, 0.27)"/>
-												<GradientStop Offset="0.66" Color="rgba(0, 79, 255, 0.27)"/>
-												<GradientStop Offset="0.88" Color="rgba(0, 180, 255, 0.27)"/>
-												<GradientStop Offset="0.99" Color="rgba(0, 255, 245, 0.27)"/>
-											</LinearGradientBrush>
-										</Path.Fill>
-										<Path.Stroke>
-											<LinearGradientBrush StartPoint="0,0" EndPoint="200,200">
-												<GradientStop Offset="0.6" Color="White"/>
-												<GradientStop Offset="1" Color="Black"/>
-											</LinearGradientBrush>
-										</Path.Stroke>
-									</Path>
+										  PointerReleased="DragRect_PointerReleased"/>
 									<!-- resize handle: sticks to DragRect's bottom-right (can be outside its shape if monitors aren't lined up) -->
 									<Border x:Name="DragRectHandle"
 											Classes="rectHandle"
 											Cursor="BottomRightCorner"
 											PointerPressed="DragRect_PointerPressed"
 											IsVisible="False">
-										<Path Data="M 9,9 L 21,21 M 9,14.5 L 9,9 L 14.5,9 M 21,15.5 L 21,21 L 15.5,21"/>
+										<Path Data="M 8.5,8.5 L 15.5,8.5 L 13.1,10.9 L 19.1,16.9 L 21.5,14.5 L 21.5,21.5 L 14.5,21.5 L 16.9,19.1 L 10.9,13.1 L 8.5,15.5 Z"/>
 									</Border>
 								</Canvas>
 							</Grid>
