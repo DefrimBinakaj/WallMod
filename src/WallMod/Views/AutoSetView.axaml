@@ -319,12 +319,20 @@
 
 						</StackPanel>
 
-						<!-- browse -->
-						<Button Grid.Column="2"
-								Content="Browse…"
-								FontSize="11"
-								VerticalAlignment="Center"
-								Command="{Binding execBrowseDirectory}"/>
+						<!-- current gallery / browse -->
+						<StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+							<Button Content="Use current gallery"
+									FontSize="11"
+									HorizontalAlignment="Stretch"
+									HorizontalContentAlignment="Center"
+									Command="{Binding useCurrentGalleryCommand}"
+									CommandParameter="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DisplayWallpaperList}"/>
+							<Button Content="Browse…"
+									FontSize="11"
+									HorizontalAlignment="Stretch"
+									HorizontalContentAlignment="Center"
+									Command="{Binding execBrowseDirectory}"/>
+						</StackPanel>
 
 						<!-- directory info: path over remaining count, one centered block -->
 						<StackPanel Grid.Column="4"

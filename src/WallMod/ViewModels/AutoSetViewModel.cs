@@ -38,6 +38,9 @@ public partial class AutoSetViewModel : ObservableObject
     // collection of images in directory chosen for rand autoset
     public ObservableCollection<Wallpaper> RandDirImageCollection = new();
 
+    // images taken from "Use current gallery"
+    private List<Wallpaper> galleryImages = new();
+
     public AutoSetViewModel(UniversalAppStore universalVM)
     {
         uniVM = universalVM;
@@ -223,6 +226,7 @@ public partial class AutoSetViewModel : ObservableObject
     private async void browseDirec()
     {
         // clear previous choice
+        galleryImages.Clear();
         RandDirImageCollection.Clear();
         RandDirecName = "";
         RandWallpapersRemaining = "";
@@ -235,6 +239,25 @@ public partial class AutoSetViewModel : ObservableObject
         await getRandomImageQueue(RandDirecName);
     }
 
+    // use currently filtered gallery
+    [RelayCommand]
+    public void useCurrentGallery(ObservableCollection<Wallpaper> gallery)
+    {
+        var images = gallery.Where(wp => wp.IsDirectory == false).ToList();
+        if (images.Count == 0) return;
+
+        galleryImages = images;
+        RandDirecName = uniVM.CurrentSelectedDirectory;
+        fillFromGallery();
+    }
+
+    private void fillFromGallery()
+    {
+        RandDirImageCollection.Clear();
+        foreach (var wallpaper in galleryImages) RandDirImageCollection.Add(wallpaper);
+        RandWallpapersRemaining = "Wallpapers Remaining = " + RandDirImageCollection.Count;
+    }
+
     private async Task getRandomImageQueue(string direcName)
     {
 
@@ -242,6 +265,7 @@ public partial class AutoSetViewModel : ObservableObject
 
         await foreach (var wallpaper in imageHelper.LoadWallpapersInOrder(imgFilePaths))
         {
+            if (RandDirecName != direcName || galleryImages.Count > 0) return;
             RandDirImageCollection.Add(wallpaper);
             RandWallpapersRemaining = "Wallpapers Remaining = " + RandDirImageCollection.Count;
         }
@@ -402,7 +426,8 @@ public partial class AutoSetViewModel : ObservableObject
         {
             if (RandDirImageCollection.Count == 0)
             {
-                if (uniVM.LoopRandomQueue == true) await getRandomImageQueue(RandDirecName);
+                if (uniVM.LoopRandomQueue == true && galleryImages.Count > 0) fillFromGallery();
+                else if (uniVM.LoopRandomQueue == true) await getRandomImageQueue(RandDirecName);
                 else
                 {
                     disableRandomAutoSet();
