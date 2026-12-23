@@ -36,8 +36,6 @@ public partial class MainWindow : Window
     private const double HandleSize = 30; // same as Border.rectHandle in axaml
     private readonly List<Border> monitorHandles = new List<Border>(); // up/down arrow of each monitor (All only), Tag = its MonitorInfo
 
-    private Wallpaper lastTapImage = new();
-
     private readonly UIHistoryHelper uiHistoryHelper = new();
 
     public MainWindow(MainWindowViewModel vm)
@@ -58,7 +56,7 @@ public partial class MainWindow : Window
             if (e.Property == BoundsProperty && PreviewImage.Bounds.Width > 0)
             {
                 vm.PreviewPixelWidth = (int)Math.Ceiling(PreviewImage.Bounds.Width * RenderScaling);
-                ShowAllMonitorsRectangle(); // refit it to the new preview size
+                RefitRectangle(); // refit it to the new preview size
             }
         };
 
@@ -209,18 +207,8 @@ public partial class MainWindow : Window
     // also used by HistoryView
     public async Task HandleImageSelected(Wallpaper wallpaper)
     {
-        // if user clicked a diff wallpaper than before, reset rect and disable set button
-        // (dont reset if All Monitors is selected)
-        if (wallpaper != lastTapImage && SelectOneToggle.IsChecked == true)
-        {
-            ResetRectangle();
-            UnselectAllPreviewMonitors();
-        }
-
-        lastTapImage = wallpaper;
-
         if (DataContext is MainWindowViewModel vm) await vm.ImageTapped(wallpaper);
-        UpdatePendingCropInVm();
+        UpdatePendingCropInVm(); // rect stays, but the new image has its own pixel size
     }
 
     // jump to top / bottom (buttons)
@@ -345,11 +333,13 @@ public partial class MainWindow : Window
         UpdatePendingCropInVm();
     }
 
-    // All Monitors + Custom Span: one rect in the shape of every monitor
-    private void ShowAllMonitorsRectangle()
+    // (re)draws the rect for what's selected: one monitor, or the shape of all of them
+    private void RefitRectangle()
     {
-        if (DataContext is MainWindowViewModel { AllMonitorsMode: true, SelectedWallpaperStyle: "Custom Span" } vm)
-            ShowDraggableRectangle(vm.MonitorList.ToArray());
+        if (DataContext is not MainWindowViewModel vm) return;
+
+        if (vm.AllMonitorsMode && vm.SelectedWallpaperStyle == "Custom Span") ShowDraggableRectangle(vm.MonitorList.ToArray());
+        else if (!vm.AllMonitorsMode && vm.SelectedWallpaperStyle == "Custom Area" && vm.LastSelMonitor != null) ShowDraggableRectangle(vm.LastSelMonitor);
     }
 
     public void ResetRectangle()
@@ -479,13 +469,21 @@ public partial class MainWindow : Window
         if (sender is Control { DataContext: MonitorInfo monitor }) SelectMonitor(monitor);
     }
 
-    // one-monitor mode + highlight it + size the drag rect to its real aspect ratio
+    // one-monitor mode + highlight it + size the drag rect to its real aspect ratio ; picking it again unselects it
     private void SelectMonitor(MonitorInfo monitor)
     {
         if (DataContext is not MainWindowViewModel vm) return;
+
+        if (vm.LastSelMonitor == monitor)
+        {
+            ResetRectangle();
+            UnselectAllPreviewMonitors();
+            return;
+        }
+
         SelectOneToggle.IsChecked = true; // flip first
         vm.MonitorTapped(monitor);        // also enables the set button
-        if (vm.SelectedWallpaperStyle == "Custom Area") ShowDraggableRectangle(monitor);
+        RefitRectangle();
     }
 
     private void UnselectAllPreviewMonitors()
@@ -496,7 +494,7 @@ public partial class MainWindow : Window
 
         // All Monitors: nothing to unselect, so keep them all highlighted
         vm.AllMonitorsSelected();
-        ShowAllMonitorsRectangle();
+        RefitRectangle();
     }
 
     private void OnSelectOneMonitorToggleChecked(object? sender, RoutedEventArgs e)
@@ -516,7 +514,7 @@ public partial class MainWindow : Window
         ResetRectangle();
         vm.AllMonitorsMode = true;
         vm.AllMonitorsSelected();
-        ShowAllMonitorsRectangle();
+        RefitRectangle();
     }
 
     // redetect/refresh monitors
@@ -561,7 +559,7 @@ public partial class MainWindow : Window
 
         // delay button enable by a second ; helps users intuitively understand that the button worked
         await Task.Delay(1000);
-        uniVM.SetBackgroundButtonEnabled = true;
+        uniVM.SetBackgroundButtonEnabled = vm.AllMonitorsMode || vm.LastSelMonitor != null;
     }
 
 

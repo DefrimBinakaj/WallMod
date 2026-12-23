@@ -50,8 +50,8 @@
 		<!-- tabs -->
 		<TabControl Grid.Row="1">
 
-			<!-- TAB 1: HISTORY -->
-			<TabItem Header="History">
+			<!-- TAB 1: GENERAL -->
+			<TabItem Header="General">
 
 				<Grid HorizontalAlignment="Stretch">
 					<Grid.ColumnDefinitions>
@@ -757,7 +757,7 @@
            FontWeight="Bold"
            HorizontalAlignment="Left"
            VerticalAlignment="Top"
-           Margin="423,11,0,0"
+           Margin="428,11,0,0"
            IsVisible="{Binding UpdateAvailableVisible}"
            Foreground="{Binding SelectedPrimaryAccentColour, Converter={StaticResource ColorToBrushConverter}}"
            ToolTip.Tip="Update available"/>
