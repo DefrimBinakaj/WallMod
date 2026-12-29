@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -32,6 +33,8 @@ public partial class MainWindow : Window
     private Avalonia.Point _dragStart;
     private double _rectStartX, _rectStartY;
     private double _rectStartWidth, _rectStartHeight;
+    private Avalonia.Size rectPreviewSize;
+    private bool enlarging;
 
     private const double HandleSize = 30; // same as Border.rectHandle in axaml
     private readonly List<Border> monitorHandles = new List<Border>(); // up/down arrow of each monitor (All only), Tag = its MonitorInfo
@@ -56,7 +59,7 @@ public partial class MainWindow : Window
             if (e.Property == BoundsProperty && PreviewImage.Bounds.Width > 0)
             {
                 vm.PreviewPixelWidth = (int)Math.Ceiling(PreviewImage.Bounds.Width * RenderScaling);
-                RefitRectangle(); // refit it to the new preview size
+                OnPreviewResized();
             }
         };
 
@@ -283,19 +286,39 @@ public partial class MainWindow : Window
     }
 
 
-    private void OnEnlargedImageClick(object? sender, PointerPressedEventArgs e)
-    {
-        (DataContext as MainWindowViewModel)?.CloseEnlarged(); // frees the full-res image
-    }
-
-    // opens once the real file is decoded (wait cursor meanwhile)
+    // moves the preview (image + rect) into a fullscreen window on this monitor, and back once it closes
     private async void EnlargePreviewImg(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm || vm.CurrentWallpaperPreview == null) return;
+        if (DataContext is not MainWindowViewModel vm || vm.CurrentWallpaperPreview == null || PreviewHost.Child == null) return;
 
-        Cursor = new Cursor(StandardCursorType.Wait);
-        await vm.OpenEnlarged();
-        Cursor = Cursor.Default;
+        PreviewHost.MinHeight = PreviewHost.Bounds.Height; // keeps its space in the panel
+        PreviewHost.Child = null;
+
+        var bg = vm.SelectedBackgroundColour;
+        var holder = new Border
+        {
+            Child = PreviewArea,
+            Background = new SolidColorBrush(Color.FromRgb(bg.R, bg.G, bg.B), Math.Min(1, 46.0 / bg.A)), // lower alpha = stronger tint
+        };
+
+        var fullscreen = new Window
+        {
+            Title = "WallMod",
+            DataContext = vm,
+            Content = holder,
+            Background = Brush.Parse("#535353"),
+            WindowState = WindowState.FullScreen,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen, // = the monitor this window is on
+            ShowInTaskbar = false,
+        };
+        // Esc, or a click outside the rect, closes it
+        fullscreen.PointerPressed += (_, _) => { if (!OverlayCanvas.IsPointerOver) fullscreen.Close(); };
+        fullscreen.KeyDown += (_, k) => { if (k.Key == Key.Escape) fullscreen.Close(); };
+        await fullscreen.ShowDialog(this);
+
+        holder.Child = null;
+        PreviewHost.Child = PreviewArea;
+        PreviewHost.MinHeight = 0;
     }
 
 
@@ -313,6 +336,8 @@ public partial class MainWindow : Window
     {
         var preview = PreviewImage.Bounds;
         if (monitors.Length == 0 || preview.Width <= 0 || preview.Height <= 0) return;
+
+        rectPreviewSize = preview.Size;
 
         var shape = BuildMonitorShape(monitors);
         double scale = Math.Min(preview.Width / shape.Bounds.Width, preview.Height / shape.Bounds.Height);
@@ -346,6 +371,27 @@ public partial class MainWindow : Window
         else if (!vm.AllMonitorsMode && vm.SelectedWallpaperStyle == "Custom Area" && vm.LastSelMonitor != null) ShowDraggableRectangle(vm.LastSelMonitor);
     }
 
+    // same image shape (enlarged / back) = the rect scales with it, different shape = redraw it
+    private void OnPreviewResized()
+    {
+        var size = PreviewImage.Bounds.Size;
+        double zoomX = size.Width / rectPreviewSize.Width, zoomY = size.Height / rectPreviewSize.Height;
+
+        if (!DragRect.IsVisible || Math.Abs(zoomX / zoomY - 1) > 0.01)
+        {
+            RefitRectangle();
+            return;
+        }
+
+        rectPreviewSize = size;
+        DragRect.Width *= zoomX;
+        DragRect.Height *= zoomY;
+        Canvas.SetLeft(DragRect, Canvas.GetLeft(DragRect) * zoomX);
+        Canvas.SetTop(DragRect, Canvas.GetTop(DragRect) * zoomY);
+        UpdateDragRectHandle();
+        UpdatePendingCropInVm();
+    }
+
     public void ResetRectangle()
     {
         OverlayCanvas.Children.RemoveAll(monitorHandles);
@@ -368,7 +414,7 @@ public partial class MainWindow : Window
                     : "M 15,7 L 20.5,13.5 L 16.5,13.5 L 16.5,20.5 L 20.5,20.5 L 15,27 L 9.5,20.5 L 13.5,20.5 L 13.5,13.5 L 9.5,13.5 Z")
             },
         };
-        handle.PointerPressed += (_, e) => e.Pointer.Capture(handle);
+        handle.PointerPressed += (_, e) => { e.Handled = true; e.Pointer.Capture(handle); };
         handle.PointerMoved += (_, e) => { if (e.Pointer.Captured == handle) MoveMonitor(mon, sideways, e.GetPosition(OverlayCanvas)); };
         handle.PointerReleased += (_, _) => UpdatePendingCropInVm();
 
@@ -443,6 +489,8 @@ public partial class MainWindow : Window
     // resize handle = resize, anywhere else = drag
     private void DragRect_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        e.Handled = true;
+
         e.Pointer.Capture(DragRect);
         _isResizing = sender == DragRectHandle;
 
@@ -521,6 +569,13 @@ public partial class MainWindow : Window
         SelectOneToggle.IsChecked = true; // flip first
         vm.MonitorTapped(monitor);        // also enables the set button
         RefitRectangle();
+    }
+
+    // "One" clicked: same as clicking the selected monitor again
+    public void ClearSelectedMonitor()
+    {
+        ResetRectangle();
+        UnselectAllPreviewMonitors();
     }
 
     private void UnselectAllPreviewMonitors()

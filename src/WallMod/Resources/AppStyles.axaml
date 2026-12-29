@@ -147,13 +147,13 @@
 		<Setter Property="Background" Value="{Binding $parent[Button].Background}"/>
 		<Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}"/>
 		<Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}"/>
-		<Setter Property="BoxShadow" Value="inset 0 0 0 100 #26000000"/>
+		<Setter Property="BoxShadow" Value="inset 0 0 0 100 #26FFFFFF"/>
 	</Style>
 	<Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
 		<Setter Property="Background" Value="{Binding $parent[Button].Background}"/>
 		<Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}"/>
 		<Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}"/>
-		<Setter Property="BoxShadow" Value="inset 0 0 0 100 #40000000"/>
+		<Setter Property="BoxShadow" Value="inset 0 0 0 100 #40FFFFFF"/>
 	</Style>
 
 </Styles>

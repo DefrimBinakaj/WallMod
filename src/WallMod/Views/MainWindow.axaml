@@ -83,7 +83,7 @@
 		<Border Height="24" VerticalAlignment="Top" Background="Transparent"
 				WindowDecorationProperties.ElementRole="TitleBar"/>
 
-		<Grid Margin="24" x:Name="MainGrid" IsVisible="{Binding MainGridVisibility}" Opacity="{Binding MainGridOpacity}">
+		<Grid Margin="24" x:Name="MainGrid" IsVisible="{Binding MainGridVisibility}">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="2*" MinWidth="280"/>
 				<ColumnDefinition Width="Auto" />
@@ -479,73 +479,81 @@
 									   Width="14" Height="14"/>
 							</Button>
 
-							<!-- monitor preview -->
-							<Grid Grid.Row="1" Grid.ColumnSpan="2">
-								<Image x:Name="PreviewImage"
-									   Source="{Binding CurrentWallpaperPreview}"
-									   Stretch="Uniform"/>
+							<!-- monitor preview (PreviewArea moves into its own window while enlarged) -->
+							<Border x:Name="PreviewHost" Grid.Row="1" Grid.ColumnSpan="2">
+								<Grid x:Name="PreviewArea" HorizontalAlignment="Center" VerticalAlignment="Center">
+									<Image x:Name="PreviewImage"
+										   Source="{Binding CurrentWallpaperPreview}"
+										   RenderOptions.BitmapInterpolationMode="HighQuality"
+										   Stretch="Uniform"/>
 
-								<!-- draggable rect -->
-								<Canvas x:Name="OverlayCanvas" Panel.ZIndex="999">
-									<Canvas.Resources>
-										<LinearGradientBrush x:Key="RectGradient" StartPoint="0%,0%" EndPoint="50%,50%" SpreadMethod="Reflect">
-											<GradientStop Offset="0" Color="#FF6E82"/>
-											<GradientStop Offset="0.17" Color="#FF46E1"/>
-											<GradientStop Offset="0.33" Color="#AA64FF"/>
-											<GradientStop Offset="0.5" Color="#558CFF"/>
-											<GradientStop Offset="0.67" Color="#32C3FF"/>
-											<GradientStop Offset="0.83" Color="#46F5EB"/>
-											<GradientStop Offset="1" Color="#6EFFAA"/>
-										</LinearGradientBrush>
-									</Canvas.Resources>
-									<Canvas.Styles>
-										<Style Selector="Border.rectHandle">
-											<Setter Property="Width" Value="30"/>
-											<Setter Property="Height" Value="30"/>
-											<Setter Property="Background" Value="Transparent"/>
-										</Style>
-										<Style Selector="Border.rectHandle > Path">
-											<Setter Property="Fill" Value="White"/>
-											<Setter Property="Stroke" Value="{StaticResource RectGradient}"/>
-											<Setter Property="StrokeThickness" Value="1.4"/>
-											<Setter Property="Effect" Value="drop-shadow(0 0 3 Black)"/>
-										</Style>
-										<Style Selector="Border.rectHandle:pointerover > Path">
-											<Setter Property="StrokeThickness" Value="1.8"/>
-										</Style>
-									</Canvas.Styles>
-									<!-- darkens everything outside the monitors (Data is set in UpdateDragRectHandle) -->
-									<Path x:Name="DragRectDim"
-										  Fill="#40000000"
-										  IsHitTestVisible="False"
-										  IsVisible="{Binding #DragRect.IsVisible}"/>
-									<!-- the visible frame of each monitor (Data is set in UpdateDragRectHandle) -->
-									<Path x:Name="DragRectFrame"
-										  Stroke="{StaticResource RectGradient}"
-										  StrokeThickness="2.5"
-										  Effect="drop-shadow(0 0 4 #80000000)"
-										  IsHitTestVisible="False"
-										  IsVisible="{Binding #DragRect.IsVisible}"/>
-									<!-- invisible: the real crop area, and what you drag (Data is set in ShowDraggableRectangle) -->
-									<Path x:Name="DragRect"
-										  Stretch="Fill"
-										  Fill="Transparent"
-										  IsVisible="False"
-										  Width="100"
-										  Height="100"
-										  PointerPressed="DragRect_PointerPressed"
-										  PointerMoved="DragRect_PointerMoved"
-										  PointerReleased="DragRect_PointerReleased"/>
-									<!-- resize handle: sticks to DragRect's bottom-right (can be outside its shape if monitors aren't lined up) -->
-									<Border x:Name="DragRectHandle"
-											Classes="rectHandle"
-											Cursor="BottomRightCorner"
-											PointerPressed="DragRect_PointerPressed"
-											IsVisible="False">
-										<Path Data="M 8.5,8.5 L 15.5,8.5 L 13.1,10.9 L 19.1,16.9 L 21.5,14.5 L 21.5,21.5 L 14.5,21.5 L 16.9,19.1 L 10.9,13.1 L 8.5,15.5 Z"/>
-									</Border>
-								</Canvas>
-							</Grid>
+									<!-- draggable rect -->
+									<Canvas x:Name="OverlayCanvas" Panel.ZIndex="999">
+										<Canvas.Resources>
+											<LinearGradientBrush x:Key="RectGradient" StartPoint="0%,0%" EndPoint="50%,50%" SpreadMethod="Reflect">
+												<GradientStop Offset="0" Color="#FF6E82"/>
+												<GradientStop Offset="0.17" Color="#FF46E1"/>
+												<GradientStop Offset="0.33" Color="#AA64FF"/>
+												<GradientStop Offset="0.5" Color="#558CFF"/>
+												<GradientStop Offset="0.67" Color="#32C3FF"/>
+												<GradientStop Offset="0.83" Color="#46F5EB"/>
+												<GradientStop Offset="1" Color="#6EFFAA"/>
+											</LinearGradientBrush>
+										</Canvas.Resources>
+										<Canvas.Styles>
+											<Style Selector="Border.rectHandle">
+												<Setter Property="Width" Value="30"/>
+												<Setter Property="Height" Value="30"/>
+												<Setter Property="Background" Value="Transparent"/>
+											</Style>
+											<Style Selector="Border.rectHandle > Path">
+												<Setter Property="Fill" Value="White"/>
+												<Setter Property="Stroke" Value="{StaticResource RectGradient}"/>
+												<Setter Property="StrokeThickness" Value="1.4"/>
+												<Setter Property="Effect" Value="drop-shadow(0 0 3 Black)"/>
+											</Style>
+											<Style Selector="Border.rectHandle:pointerover > Path">
+												<Setter Property="StrokeThickness" Value="1.8"/>
+											</Style>
+										</Canvas.Styles>
+										<!-- darkens everything outside the monitors (Data is set in UpdateDragRectHandle) -->
+										<Path x:Name="DragRectDim"
+											  Fill="#40000000"
+											  IsHitTestVisible="False"
+											  IsVisible="{Binding #DragRect.IsVisible}"/>
+										<!-- dark edge around the frame (much cheaper to draw than a blurred shadow) -->
+										<Path Data="{Binding #DragRectFrame.Data}"
+											  Stroke="#40000000"
+											  StrokeThickness="5.5"
+											  IsHitTestVisible="False"
+											  IsVisible="{Binding #DragRect.IsVisible}"/>
+										<!-- the visible frame of each monitor (Data is set in UpdateDragRectHandle) -->
+										<Path x:Name="DragRectFrame"
+											  Stroke="{StaticResource RectGradient}"
+											  StrokeThickness="2.5"
+											  IsHitTestVisible="False"
+											  IsVisible="{Binding #DragRect.IsVisible}"/>
+										<!-- invisible: the real crop area, and what you drag (Data is set in ShowDraggableRectangle) -->
+										<Path x:Name="DragRect"
+											  Stretch="Fill"
+											  Fill="Transparent"
+											  IsVisible="False"
+											  Width="100"
+											  Height="100"
+											  PointerPressed="DragRect_PointerPressed"
+											  PointerMoved="DragRect_PointerMoved"
+											  PointerReleased="DragRect_PointerReleased"/>
+										<!-- resize handle: sticks to DragRect's bottom-right (can be outside its shape if monitors aren't lined up) -->
+										<Border x:Name="DragRectHandle"
+												Classes="rectHandle"
+												Cursor="BottomRightCorner"
+												PointerPressed="DragRect_PointerPressed"
+												IsVisible="False">
+											<Path Data="M 8.5,8.5 L 15.5,8.5 L 13.1,10.9 L 19.1,16.9 L 21.5,14.5 L 21.5,21.5 L 14.5,21.5 L 16.9,19.1 L 10.9,13.1 L 8.5,15.5 Z"/>
+										</Border>
+									</Canvas>
+								</Grid>
+							</Border>
 
 							<!-- wallpaper Info: name takes whatever width the resolution doesn't -->
 							<Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto">
@@ -659,7 +667,8 @@
 															 GroupName="MonitorMode"
 															 Content="One"
 															 IsChecked="True"
-															 ToolTip.Tip="Click a monitor to set / crop for it (M)"
+															 ToolTip.Tip="Click a monitor to set / crop for it (M). Click again to clear"
+															 Command="{Binding #MainWindowAxaml.ClearSelectedMonitor}"
 															 Background="{Binding SelectedPrimaryAccentColour, Converter={StaticResource ColorToBrushConverter}}"
 															 IsCheckedChanged="OnSelectOneMonitorToggleChecked"/>
 												<RadioButton x:Name="SelectAllToggle"
@@ -824,14 +833,6 @@
 			</Border>
 
 		</Grid>
-
-		<!-- HUGE Image Enlargement Display (covers entire area)-->
-		<Image x:Name="EnlargedPreviewImage"
-			   Source="{Binding EnlargedWallpaper}"
-			   RenderOptions.BitmapInterpolationMode="HighQuality"
-			   Stretch="Uniform"
-			   IsVisible="{Binding EnlargedWallpaper, Converter={x:Static ObjectConverters.IsNotNull}}"
-			   PointerPressed="OnEnlargedImageClick" />
 
 		<!-- Settings (covers everything while open) -->
 		<Grid Name="SettingsGrid" IsVisible="{Binding SettingsViewVisibility}">

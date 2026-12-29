@@ -96,7 +96,7 @@ public partial class MainWindowViewModel : ViewModelBase
     // full-res image, shown once it's decoded (null = closed)
 
     private Bitmap? enlargedWallpaper;
-    public Bitmap? EnlargedWallpaper { get => enlargedWallpaper; set { if (SetProperty(ref enlargedWallpaper, value)) OnPropertyChanged(nameof(MainGridOpacity)); } }
+    public Bitmap? EnlargedWallpaper { get => enlargedWallpaper; set => SetProperty(ref enlargedWallpaper, value); }
 
     public double MainGridOpacity => EnlargedWallpaper != null ? 0.01 : 1;
 
