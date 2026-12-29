@@ -326,7 +326,11 @@ public partial class MainWindow : Window
         OverlayCanvas.Children.RemoveAll(monitorHandles);
         monitorHandles.Clear();
         if (monitors.Length > 1)
-            foreach (var mon in monitors) AddMonitorHandle(mon);
+            foreach (var mon in monitors)
+            {
+                AddMonitorHandle(mon, false);
+                AddMonitorHandle(mon, true);
+            }
 
         DragRect.IsVisible = DragRectHandle.IsVisible = true;
         UpdateDragRectHandle();
@@ -349,18 +353,23 @@ public partial class MainWindow : Window
         (DataContext as MainWindowViewModel)?.ClearPendingCrop();
     }
 
-    // up/down arrow on a monitor's top-left
-    private void AddMonitorHandle(MonitorInfo mon)
+    // up/down arrow on a monitor's top-left, left/right arrow on its top-right
+    private void AddMonitorHandle(MonitorInfo mon, bool sideways)
     {
         var handle = new Border
         {
             Classes = { "rectHandle" },
-            Tag = mon,
-            Cursor = new Cursor(StandardCursorType.SizeNorthSouth),
-            Child = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M 15,7 L 20.5,13.5 L 16.5,13.5 L 16.5,20.5 L 20.5,20.5 L 15,27 L 9.5,20.5 L 13.5,20.5 L 13.5,13.5 L 9.5,13.5 Z") },
+            Tag = (mon, sideways),
+            Cursor = new Cursor(sideways ? StandardCursorType.SizeWestEast : StandardCursorType.SizeNorthSouth),
+            Child = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse(sideways
+                    ? "M 3,17 L 9.5,22.5 L 9.5,18.5 L 16.5,18.5 L 16.5,22.5 L 23,17 L 16.5,11.5 L 16.5,15.5 L 9.5,15.5 L 9.5,11.5 Z"
+                    : "M 15,7 L 20.5,13.5 L 16.5,13.5 L 16.5,20.5 L 20.5,20.5 L 15,27 L 9.5,20.5 L 13.5,20.5 L 13.5,13.5 L 9.5,13.5 Z")
+            },
         };
         handle.PointerPressed += (_, e) => e.Pointer.Capture(handle);
-        handle.PointerMoved += (_, e) => { if (e.Pointer.Captured == handle) MoveMonitor(mon, e.GetPosition(OverlayCanvas).Y); };
+        handle.PointerMoved += (_, e) => { if (e.Pointer.Captured == handle) MoveMonitor(mon, sideways, e.GetPosition(OverlayCanvas)); };
         handle.PointerReleased += (_, _) => UpdatePendingCropInVm();
 
         monitorHandles.Add(handle);
@@ -381,8 +390,9 @@ public partial class MainWindow : Window
 
         foreach (var handle in monitorHandles)
         {
-            var mon = ((MonitorInfo)handle.Tag!).SpanBounds;
-            Canvas.SetLeft(handle, left + (mon.X - shape.Bounds.X) * scale);
+            var (monitor, sideways) = ((MonitorInfo, bool))handle.Tag!;
+            var mon = monitor.SpanBounds;
+            Canvas.SetLeft(handle, sideways ? left + (mon.Right - shape.Bounds.X) * scale - HandleSize : left + (mon.X - shape.Bounds.X) * scale);
             Canvas.SetTop(handle, top + (mon.Y - shape.Bounds.Y) * scale);
         }
 
@@ -394,20 +404,40 @@ public partial class MainWindow : Window
         DragRectDim.Data = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(new Avalonia.Rect(PreviewImage.Bounds.Size)), frames);
     }
 
-    // moves one monitor up/down (y = pointer in the preview) ; the others stay where they are
-    private void MoveMonitor(MonitorInfo mon, double y)
+    // moves one monitor up/down or left/right (pointer = in the preview) ; the others stay where they are
+    private void MoveMonitor(MonitorInfo mon, bool sideways, Avalonia.Point pointer)
     {
         double scale = DragRect.Width / DragRect.Data!.Bounds.Width;
-        double originY = Canvas.GetTop(DragRect) - DragRect.Data.Bounds.Y * scale; // where monitor y = 0 is in the preview
+        // where monitor 0,0 is in the preview
+        double originX = Canvas.GetLeft(DragRect) - DragRect.Data.Bounds.X * scale;
+        double originY = Canvas.GetTop(DragRect) - DragRect.Data.Bounds.Y * scale;
 
         // handle follows the pointer, monitor stays inside the image
-        double top = Math.Max(0, Math.Min(y - HandleSize / 2, OverlayCanvas.Bounds.Height - mon.Bounds.Height * scale));
-        mon.SpanOffsetY = (int)Math.Round((top - originY) / scale) - mon.Bounds.Y;
+        if (sideways)
+        {
+            double width = mon.Bounds.Width * scale;
+            double left = Math.Max(0, Math.Min(pointer.X + HandleSize / 2 - width, OverlayCanvas.Bounds.Width - width));
+            mon.SpanOffsetX = (int)Math.Round((left - originX) / scale) - mon.Bounds.X;
+        }
+        else
+        {
+            double top = Math.Max(0, Math.Min(pointer.Y - HandleSize / 2, OverlayCanvas.Bounds.Height - mon.Bounds.Height * scale));
+            mon.SpanOffsetY = (int)Math.Round((top - originY) / scale) - mon.Bounds.Y;
+        }
 
         DragRect.Data = BuildMonitorShape(uniVM.MonitorList);
+        DragRect.Width = DragRect.Data.Bounds.Width * scale;
         DragRect.Height = DragRect.Data.Bounds.Height * scale;
+        Canvas.SetLeft(DragRect, originX + DragRect.Data.Bounds.X * scale);
         Canvas.SetTop(DragRect, originY + DragRect.Data.Bounds.Y * scale);
         UpdateDragRectHandle();
+    }
+
+    // puts every monitor back where it really is
+    public void ResetMonitorPositions()
+    {
+        foreach (var mon in uniVM.MonitorList) mon.SpanOffsetX = mon.SpanOffsetY = 0;
+        RefitRectangle();
     }
 
     // resize handle = resize, anywhere else = drag

@@ -666,8 +666,9 @@
 															 Classes="segmented"
 															 GroupName="MonitorMode"
 															 Content="All"
-															 ToolTip.Tip="Set on every monitor (M)"
+															 ToolTip.Tip="Set on every monitor (M) [click again to reset positions]"
 															 Background="{Binding SelectedPrimaryAccentColour, Converter={StaticResource ColorToBrushConverter}}"
+															 Command="{Binding #MainWindowAxaml.ResetMonitorPositions}"
 															 IsCheckedChanged="OnSelectAllMonitorsToggleChecked"/>
 											</StackPanel>
 										</Border>

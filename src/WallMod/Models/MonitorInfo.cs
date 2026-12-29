@@ -16,9 +16,10 @@ public class MonitorInfo: INotifyPropertyChanged
 {
     public required string MonitorIdPath { get; set; }
     public PixelRect Bounds { get; set; }
-    // custom span up/down offset
+    // custom span left/right and up/down offset
+    public int SpanOffsetX { get; set; }
     public int SpanOffsetY { get; set; }
-    public PixelRect SpanBounds => Bounds.Translate(new PixelVector(0, SpanOffsetY));
+    public PixelRect SpanBounds => Bounds.Translate(new PixelVector(SpanOffsetX, SpanOffsetY));
     public PixelRect WorkingArea { get; set; }
     public bool IsPrimary { get; set; }
     public Wallpaper? CurrWallpaper { get; set; }
