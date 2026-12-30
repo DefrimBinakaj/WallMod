@@ -73,9 +73,9 @@
 
 		<Image x:Name="AppIcon"
 			   Source="avares://Wallmod/Assets/wallmodicon.ico"
-			   Width="18" Height="18"
+			   Width="25" Height="25"
 			   HorizontalAlignment="Left" VerticalAlignment="Top"
-			   Margin="8,8,0,0"
+			   Margin="5,5,0,0"
 			   IsHitTestVisible="False"/>
 
 		<!-- the empty strip above the panes = window drag area. macOS needs it marked (it has no drawn title bar there);

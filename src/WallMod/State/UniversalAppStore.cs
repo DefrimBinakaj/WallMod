@@ -237,7 +237,7 @@ public class UniversalAppStore : ViewModelBase
 
 
     // version ===================================================
-    private string appNameVersion = "v0.4.1";
+    private string appNameVersion = "v0.4.3";
     public string AppNameVersion { get => appNameVersion; set => SetProperty(ref appNameVersion, value); }
 
     private bool updateAvailableVisible = false;
