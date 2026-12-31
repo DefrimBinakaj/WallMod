@@ -21,21 +21,21 @@ jobs:
     runs-on: windows-latest
     steps:
     - uses: actions/checkout@v5
+    # SDK 11 crashes here and SDK 8's compiler is too old for Avalonia 12, so use 10. the app itself still targets .NET 8
     - uses: actions/setup-dotnet@v5
       with:
-        dotnet-version: 8.0.x
-    # the runner also has SDK 11 and dotnet picks the newest, so force the .NET 8 one
-    - name: Use the .NET 8 SDK
+        dotnet-version: 10.0.x
+    - name: Use the .NET 10 SDK
       shell: bash
       run: |
-        echo '{ "sdk": { "version": "8.0.100", "rollForward": "latestFeature" } }' > global.json
+        echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
         dotnet --version
     - name: Publish
       run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out -m:1
     - name: Name it
       shell: bash
       run: mv out/WallMod.exe WallMod-Windows_x64.exe
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       with:
         name: windows
         path: WallMod-Windows_x64.exe
@@ -51,7 +51,7 @@ jobs:
       run: dotnet publish ${{ env.PROJECT }} -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o out
     - name: Name it
       run: mv out/WallMod WallMod-Linux_x64
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       with:
         name: linux
         path: WallMod-Linux_x64
@@ -77,7 +77,7 @@ jobs:
       run: codesign --force --deep --sign - WallMod.app
     - name: Zip
       run: ditto -c -k --keepParent WallMod.app WallMod-macOS_${{ matrix.arch }}.zip
-    - uses: actions/upload-artifact@v4
+    - uses: actions/upload-artifact@v6
       with:
         name: macos-${{ matrix.arch }}
         path: WallMod-macOS_${{ matrix.arch }}.zip
@@ -86,7 +86,7 @@ jobs:
     needs: [windows, linux, macos]
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/download-artifact@v4
+    - uses: actions/download-artifact@v7
       with:
         path: dist
         merge-multiple: true
