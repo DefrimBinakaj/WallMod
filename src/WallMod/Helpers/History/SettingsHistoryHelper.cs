@@ -40,8 +40,8 @@ public class SettingsHistoryHelper
             { "ImgPropertySort", "Name" },
             { "AspectRatioFilter", "All" },
             // colours
-            { "SelectedBackgroundColour", Color.FromArgb(110, 50, 0, 190).ToString() },
-            { "SelectedPrimaryAccentColour", Color.FromArgb(255, 64, 224, 208).ToString() },
+            { "SelectedBackgroundColour", Color.FromArgb(180, 70, 0, 215).ToString() },
+            { "SelectedPrimaryAccentColour", Color.FromArgb(255, 60, 210, 195).ToString() },
             { "SelectedWallpaperCollectionColour", Color.FromArgb(255, 0, 0, 0).ToString() },
             { "SelectedPreviewBackgroundColour", Color.FromArgb(200, 97, 97, 97).ToString() },
         };
