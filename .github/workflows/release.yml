@@ -24,6 +24,12 @@ jobs:
     - uses: actions/setup-dotnet@v5
       with:
         dotnet-version: 8.0.x
+    # the runner also has SDK 11 and dotnet picks the newest, so force the .NET 8 one
+    - name: Use the .NET 8 SDK
+      shell: bash
+      run: |
+        echo '{ "sdk": { "version": "8.0.100", "rollForward": "latestFeature" } }' > global.json
+        dotnet --version
     - name: Publish
       run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out -m:1
     - name: Name it
