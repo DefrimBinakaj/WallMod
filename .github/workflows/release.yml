@@ -25,7 +25,7 @@ jobs:
       with:
         dotnet-version: 8.0.x
     - name: Publish
-      run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out
+            run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out -m:1
     - name: Name it
       shell: bash
       run: mv out/WallMod.exe WallMod-Windows_x64.exe
